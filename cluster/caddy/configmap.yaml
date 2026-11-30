@@ -169,6 +169,11 @@ data:
       respond "Private homelab access only" 403
     }
 
+    http://activaclub.homelab {
+      import family_immich_only
+      reverse_proxy activaclub-bot.activaclub.svc.cluster.local:8080
+    }
+
     http:// {
       respond "Not found: {host}" 404
     }

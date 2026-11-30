@@ -15,7 +15,7 @@ spec:
       labels:
         app: caddy
       annotations:
-        checksum/caddyfile: 7ee504d2a4d944126aea88f7899888e9242845e0c6d94ce010f5ba7a23647148
+        checksum/caddyfile: 2606b65d5cca04f3b121b397f2df26b8d3f147d6b827245e13b635836cab6622
     spec:
       containers:
       - args:
