@@ -1,0 +1,25 @@
+# Postgres data and Rails Active Storage (uploads, imports).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sure-postgres
+  namespace: sure
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-single
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Shared by web and worker. RWO is enough because both run on worker.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sure-storage
+  namespace: sure
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-single
+  resources:
+    requests:
+      storage: 2Gi

@@ -1,0 +1,128 @@
+# Sure web (Rails, runs db:prepare on start) and worker (Sidekiq).
+# Env follows compose.example.yml of we-promise/sure v2026.11.30.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sure-env
+  namespace: sure
+data:
+  SELF_HOSTED: "true"
+  RAILS_FORCE_SSL: "false"
+  RAILS_ASSUME_SSL: "false"
+  DB_HOST: sure-postgres
+  DB_PORT: "5432"
+  POSTGRES_USER: sure
+  POSTGRES_DB: sure_production
+  REDIS_URL: redis://sure-redis:6379/1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sure-web
+  namespace: sure
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sure-web
+  template:
+    metadata:
+      labels:
+        app: sure-web
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: web
+          image: ghcr.io/we-promise/sure:2026.11.30@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
+          envFrom:
+            - configMapRef: {name: sure-env}
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: postgres-password}}
+            - name: SECRET_KEY_BASE
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: secret-key-base}}
+          ports:
+            - name: http
+              containerPort: 3000
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1536Mi}
+          startupProbe:
+            httpGet: {path: /up, port: http}
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /up, port: http}
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: {path: /up, port: http}
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts:
+            - name: storage
+              mountPath: /rails/storage
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: sure-storage
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sure-worker
+  namespace: sure
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sure-worker
+  template:
+    metadata:
+      labels:
+        app: sure-worker
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: worker
+          image: ghcr.io/we-promise/sure:2026.11.30@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
+          args: ["bundle", "exec", "sidekiq"]
+          envFrom:
+            - configMapRef: {name: sure-env}
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: postgres-password}}
+            - name: SECRET_KEY_BASE
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: secret-key-base}}
+          resources:
+            requests: {cpu: 50m, memory: 384Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - name: storage
+              mountPath: /rails/storage
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: sure-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sure
+  namespace: sure
+spec:
+  selector:
+    app: sure-web
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

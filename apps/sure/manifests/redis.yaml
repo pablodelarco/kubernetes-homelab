@@ -1,0 +1,44 @@
+# Sidekiq queue. Same Valkey image as Immich. No persistence: jobs are re-queued by cron.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sure-redis
+  namespace: sure
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sure-redis
+  template:
+    metadata:
+      labels:
+        app: sure-redis
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker
+      containers:
+        - name: valkey
+          image: docker.io/valkey/valkey:9.1.3-alpine@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+          ports:
+            - name: redis
+              containerPort: 6379
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          readinessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sure-redis
+  namespace: sure
+spec:
+  selector:
+    app: sure-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
