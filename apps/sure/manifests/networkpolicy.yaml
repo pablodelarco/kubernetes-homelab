@@ -1,0 +1,35 @@
+# Only Sure's own web and worker pods may reach Valkey and Postgres (Cilium enforces these).
+# sure-web has no policy: Caddy runs with hostNetwork, so a pod selector can't match it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sure-redis
+  namespace: sure
+spec:
+  podSelector:
+    matchLabels: {app: sure-redis}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [sure-web, sure-worker]}
+      ports:
+        - {port: 6379, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sure-postgres
+  namespace: sure
+spec:
+  podSelector:
+    matchLabels: {app: sure-postgres}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [sure-web, sure-worker]}
+      ports:
+        - {port: 5432, protocol: TCP}

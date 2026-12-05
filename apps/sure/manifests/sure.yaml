@@ -13,7 +13,6 @@ data:
   DB_PORT: "5432"
   POSTGRES_USER: sure
   POSTGRES_DB: sure_production
-  REDIS_URL: redis://sure-redis:6379/1
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -46,6 +45,10 @@ spec:
               valueFrom: {secretKeyRef: {name: sure-secrets, key: postgres-password}}
             - name: SECRET_KEY_BASE
               valueFrom: {secretKeyRef: {name: sure-secrets, key: secret-key-base}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: redis-password}}
+            - name: REDIS_URL
+              value: redis://:$(REDIS_PASSWORD)@sure-redis:6379/1
           ports:
             - name: http
               containerPort: 3000
@@ -103,6 +106,10 @@ spec:
               valueFrom: {secretKeyRef: {name: sure-secrets, key: postgres-password}}
             - name: SECRET_KEY_BASE
               valueFrom: {secretKeyRef: {name: sure-secrets, key: secret-key-base}}
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: redis-password}}
+            - name: REDIS_URL
+              value: redis://:$(REDIS_PASSWORD)@sure-redis:6379/1
           resources:
             requests: {cpu: 50m, memory: 384Mi}
             limits: {cpu: "1", memory: 1Gi}

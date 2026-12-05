@@ -1,4 +1,5 @@
 # Sidekiq queue. Same Valkey image as Immich. No persistence: jobs are re-queued by cron.
+# Password from sure-secrets; REDISCLI_AUTH lets the probe's valkey-cli log in.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,6 +20,12 @@ spec:
       containers:
         - name: valkey
           image: docker.io/valkey/valkey:9.1.3-alpine@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+          args: ["--requirepass", "$(REDIS_PASSWORD)"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: redis-password}}
+            - name: REDISCLI_AUTH
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: redis-password}}
           ports:
             - name: redis
               containerPort: 6379

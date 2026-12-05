@@ -7,4 +7,5 @@ resources:
   - pvcs.yaml
   - postgres.yaml
   - redis.yaml
+  - networkpolicy.yaml
   - sure.yaml
