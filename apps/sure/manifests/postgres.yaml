@@ -1,0 +1,67 @@
+# Postgres 16, the major version of Sure's compose.example.yml.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sure-postgres
+  namespace: sure
+spec:
+  serviceName: sure-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sure-postgres
+  template:
+    metadata:
+      labels:
+        app: sure-postgres
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+          env:
+            - name: POSTGRES_USER
+              value: sure
+            - name: POSTGRES_DB
+              value: sure_production
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: sure-secrets, key: postgres-password}}
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgres
+              containerPort: 5432
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sure-postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sure-postgres
+  namespace: sure
+spec:
+  selector:
+    app: sure-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

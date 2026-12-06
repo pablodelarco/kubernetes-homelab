@@ -40,6 +40,11 @@ config:
             href: http://n8n.homelab/
             description: Workflow automation
             siteMonitor: http://n8n.n8n.svc.cluster.local
+        - Sure:
+            icon: sure.png
+            href: http://sure.homelab/
+            description: Personal finance
+            siteMonitor: http://sure.sure.svc.cluster.local:3000/up
         - AdGuard Home:
             icon: adguard-home.png
             href: http://adguard.homelab/
