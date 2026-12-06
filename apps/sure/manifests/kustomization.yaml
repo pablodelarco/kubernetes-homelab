@@ -8,4 +8,5 @@ resources:
   - postgres.yaml
   - redis.yaml
   - networkpolicy.yaml
+  - backup.yaml
   - sure.yaml

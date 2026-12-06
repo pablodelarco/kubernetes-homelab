@@ -1,0 +1,91 @@
+# Daily full-instance backup with Sure's own bin/sure-backup (pg_dump, uploaded
+# files, manifest, SHA256SUMS) into PVC sure-backups. Bundles are kept 7 days.
+# sure-backups uses the `longhorn` class, so Longhorn's `default-backup` job
+# (03:00, protected group) copies it off-site to Garage on the NAS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sure-backups
+  namespace: sure
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sure-backup
+  namespace: sure
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Europe/Madrid # Longhorn's 03:00 job runs on the node clock (Europe/Madrid)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: sure-backup
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            kubernetes.io/hostname: worker # sure-storage is RWO and strict-local on worker
+          securityContext:
+            fsGroup: 1000
+          containers:
+            - name: backup
+              # Same image as web and worker, so pg_dump and the script match the app.
+              image: ghcr.io/we-promise/sure:2026.11.30@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
+              command: ["bin/sure-backup", "scheduled"]
+              env:
+                - name: POSTGRES_HOST
+                  value: sure-postgres
+                - name: POSTGRES_DB
+                  value: sure_production
+                - name: POSTGRES_USER
+                  value: sure
+                - name: POSTGRES_PASSWORD
+                  valueFrom: {secretKeyRef: {name: sure-secrets, key: postgres-password}}
+                - name: BACKUP_KEEP_DAYS
+                  value: "7"
+                - name: INSTANCE_ID
+                  value: homelab
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: storage
+                  mountPath: /rails/storage
+                  readOnly: true
+          volumes:
+            - name: backups
+              persistentVolumeClaim: {claimName: sure-backups}
+            - name: storage
+              persistentVolumeClaim: {claimName: sure-storage}
+---
+# Lets the backup pod reach Postgres. Kept apart from networkpolicy.yaml so the
+# rule for the app pods stays unchanged.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sure-backup-to-postgres
+  namespace: sure
+spec:
+  podSelector:
+    matchLabels: {app: sure-postgres}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: sure-backup}
+      ports:
+        - {port: 5432, protocol: TCP}
