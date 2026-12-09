@@ -60,7 +60,7 @@ server:
             repository: ghcr.io/immich-app/immich-server
             tag: v3.4.1@sha256:7c489add298fc2f92cda4c777de6462aa206877e04087b815f62c7664af0b53b
           resources:
-            requests: {cpu: 500m, memory: 1Gi}
+            requests: {cpu: 200m, memory: 1Gi}
             limits: {cpu: "2", memory: 4Gi}
   persistence:
     # External library: "Mis Fotos" on the Murcia Synology, read-write
@@ -91,7 +91,7 @@ machine-learning:
             MACHINE_LEARNING_MODEL_INTRA_OP_THREADS: "2"
             MACHINE_LEARNING_MODEL_INTER_OP_THREADS: "1"
           resources:
-            requests: {cpu: 250m, memory: 1Gi}
+            requests: {cpu: 100m, memory: 1Gi}
             limits: {cpu: "2", memory: 3Gi}
   persistence:
     cache:
