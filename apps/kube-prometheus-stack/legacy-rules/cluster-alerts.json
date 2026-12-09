@@ -129,8 +129,8 @@
               "description": "Filesystem {{ $labels.mountpoint }} is {{ $value | humanizePercentage }} full.",
               "summary": "Disk usage at least 75% on {{ $labels.instance }}"
             },
-            "expr": "(1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\",mountpoint=~\"/|/var\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\",mountpoint=~\"/|/var\"}) >= 0.75",
-            "for": "10m",
+            "expr": "(1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\"}) >= 0.75",
+            "for": "15m",
             "labels": {
               "severity": "warning"
             }
