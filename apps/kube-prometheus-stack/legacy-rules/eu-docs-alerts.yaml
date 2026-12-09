@@ -40,3 +40,46 @@ spec:
       annotations:
         summary: eu-docs textfile metrics are missing or stale
         description: eu-docs-metrics.timer on worker has not refreshed /var/lib/node_exporter/textfile_collector/eu_docs.prom for >15 min, or node-exporter is not exporting it.
+    # --- worker-side ingest (timers eu-docs-sync@<project>; metrics written by /usr/local/sbin/eu-docs-sync-metrics) ---
+    - alert: EuDocsSyncStale
+      expr: time() - eu_docs_sync_last_success_timestamp_seconds > 30 * 3600
+      for: 30m
+      labels:
+        severity: warning
+        service: eu-docs
+        namespace: eu-docs
+      annotations:
+        summary: eu-docs ingest for {{ $labels.project }} has no successful run for 30 h
+        description: 'Last ok run was {{ $value | humanizeDuration }} ago. On the worker: systemctl status eu-docs-sync@{{ $labels.project }}; journalctl -u eu-docs-sync@{{ $labels.project }} -n 100.'
+    - alert: EuDocsSyncFailing
+      expr: eu_docs_sync_last_success_timestamp_seconds < eu_docs_sync_last_run_timestamp_seconds
+      for: 15m
+      labels:
+        severity: warning
+        service: eu-docs
+        namespace: eu-docs
+      annotations:
+        summary: eu-docs ingest for {{ $labels.project }} failed on its last run
+        description: Check the unit journal on the worker. Exit 3 = source auth, 4/5/6/7 = guard trips (nothing deleted or published unchecked).
+  - name: eu-docs-nas
+    rules:
+    - alert: NasVolumeAlmostFull
+      expr: nas_filesystem_used_ratio{mountpoint="/volume1"} > 0.90
+      for: 30m
+      labels:
+        severity: warning
+        service: nas
+        namespace: eu-docs
+      annotations:
+        summary: NAS /volume1 is {{ $value | humanizePercentage }} full
+        description: 'DH2300-Murcia /volume1 above 90 % (backups, media, eu-docs mirrors + restic).'
+    - alert: NasMetricsStale
+      expr: (time() - nas_metrics_last_run_timestamp_seconds) > 1800 or absent(nas_metrics_last_run_timestamp_seconds)
+      for: 30m
+      labels:
+        severity: info
+        service: nas
+        namespace: eu-docs
+      annotations:
+        summary: NAS disk metrics from the worker are missing or stale
+        description: nas-disk-metrics.timer on the worker (ssh nasmetrics@NAS df) did not refresh /var/lib/node_exporter/textfile_collector/nas_disk.prom for 30 min.
