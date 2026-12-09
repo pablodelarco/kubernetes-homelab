@@ -19,11 +19,11 @@
           {
             "alert": "HighCPUUsage",
             "annotations": {
-              "description": "Physical CPU usage is {{ $value | humanizePercentage }} for 10 minutes.",
+              "description": "Physical CPU usage is {{ $value | humanizePercentage }} (10m average) for 20 minutes.",
               "summary": "Sustained CPU usage on {{ $labels.instance }}"
             },
-            "expr": "(1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) by (instance)) > 0.85",
-            "for": "10m",
+            "expr": "(1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[10m])) by (instance)) > 0.85",
+            "for": "20m",
             "labels": {
               "severity": "warning"
             }
@@ -79,11 +79,11 @@
           {
             "alert": "NodeMemoryPSICritical",
             "annotations": {
-              "description": "Tasks have spent over 10% of wall time waiting on memory for 10 minutes.",
+              "description": "All non-idle tasks were stalled on memory over 10% of wall time (10m average) for 15 minutes.",
               "summary": "Sustained memory PSI on {{ $labels.instance }}"
             },
-            "expr": "rate(node_pressure_memory_waiting_seconds_total[5m]) > 0.10",
-            "for": "10m",
+            "expr": "rate(node_pressure_memory_stalled_seconds_total[10m]) > 0.10",
+            "for": "15m",
             "labels": {
               "severity": "critical"
             }

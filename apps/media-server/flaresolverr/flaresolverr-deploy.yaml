@@ -13,16 +13,10 @@ spec:
       labels:
         app: flaresolverr
     spec:
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values:
-                      - worker
+      # Pinned to worker: Chromium challenge solving bursts and must not
+      # run on the control-plane node. Its only client (prowlarr) already runs on worker.
+      nodeSelector:
+        kubernetes.io/hostname: worker
       containers:
         - name: flaresolverr
           image: ghcr.io/flaresolverr/flaresolverr:v3.4.6

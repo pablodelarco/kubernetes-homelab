@@ -52,6 +52,18 @@ main:
   service:
     type: ClusterIP
 
+  # Startup probe: n8n only listens on /healthz once its DB and migrations are ready.
+  # Without it the liveness probe (period 10s x 3 failures, no initial delay) killed the
+  # container ~30s after start while beelink was overloaded (9 Dec 2026).
+  # NOTE: the chart (8gears n8n 2.1.0) does not render main.startupProbe yet; support was
+  # added in chart 2.1.1. This block is inert until the chart is bumped.
+  startupProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 10
+    failureThreshold: 30
+
   # Node affinity - prefer worker to balance memory
   affinity:
     nodeAffinity:

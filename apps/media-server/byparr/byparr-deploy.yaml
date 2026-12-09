@@ -13,16 +13,10 @@ spec:
       labels:
         app: byparr
     spec:
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values:
-                      - worker
+      # Pinned to worker: Chromium challenge solving bursts to 1.5-2 GiB / 2 cores and must not
+      # run on the control-plane node. Its only client (prowlarr) already runs on worker.
+      nodeSelector:
+        kubernetes.io/hostname: worker
       containers:
         - name: byparr
           image: ghcr.io/thephaseless/byparr:3.1.1@sha256:c66fa161187b8fa527bfad7eefa2647ea1c553f77df68cbffd6fe83366d1787b
@@ -38,7 +32,7 @@ spec:
           resources:
             requests:
               memory: "384Mi"
-              cpu: "100m"
+              cpu: "25m"
             limits:
               # Chromium peaked above 1.5Gi during challenge solving.
               memory: "2Gi"
