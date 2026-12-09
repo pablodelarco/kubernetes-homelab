@@ -273,14 +273,7 @@ additionalPrometheusRulesMap:
     groups:
       - name: node-alerts
         rules:
-          - alert: HighCPUUsage
-            expr: (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) by (instance)) > 0.8
-            for: 5m
-            labels:
-              severity: critical
-            annotations:
-              summary: "High CPU usage on {{ $labels.instance }}"
-              description: "CPU usage is {{ $value | humanizePercentage }} for 5 minutes."
+          # HighCPUUsage lives only in legacy-rules/cluster-alerts.json (one definition).
           - alert: HighMemoryUsage
             expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.85
             for: 5m
