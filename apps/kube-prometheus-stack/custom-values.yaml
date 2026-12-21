@@ -132,7 +132,7 @@ alertmanager:
       telegram_api_url: "https://api.telegram.org"
     receivers:
       - name: "null"
-      # Hermes is the only user-facing incident reporter; repeated webhook deliveries are gated.
+      # Hermes remains the primary incident reporter; the Homelab Ops routine is also notified.
       - name: "hermes-operator"
         webhook_configs:
           - url: "http://10.10.1.37:8644/webhooks/homelab-alerts"
@@ -148,6 +148,17 @@ alertmanager:
           - url: "http://raspberrypi5:9998/webhook"
             send_resolved: true
             max_alerts: 10
+      # Homelab Ops routine: wakes only when a warning or critical alert fires.
+      - name: "homelab-ops-routine"
+        webhook_configs:
+          - url: "https://api2.cursor.sh/automations/webhook/db0bb7c8-e5cd-5fa5-bb8f-b32cdbea8e8f"
+            send_resolved: false
+            max_alerts: 10
+            timeout: 15s
+            http_config:
+              authorization:
+                type: Bearer
+                credentials_file: "/etc/alertmanager/secrets/homelab-ops-webhook/token"
     route:
       receiver: "hermes-operator"
       group_by: [alertname, namespace]
@@ -169,6 +180,24 @@ alertmanager:
         - matchers:
             - alertname = "KubeVersionMismatch"
           receiver: "null"
+        # E2E test alert: routine only, do not page Hermes.
+        - matchers:
+            - alertname = "HomelabWebhookE2ETest"
+          receiver: "homelab-ops-routine"
+        # Also wake the Homelab Ops routine; Hermes keeps its existing routes below.
+        - matchers:
+            - severity =~ "critical|warning"
+          receiver: "homelab-ops-routine"
+          continue: true
+          group_by: [alertname]
+          group_wait: 2m
+          group_interval: 15m
+          repeat_interval: 24h
+          routes:
+            - matchers:
+                - severity = "critical"
+              group_wait: 30s
+              repeat_interval: 6h
         # Keep the initial notification and resolved message, but reduce reminders
         # only for the affected continuous Longhorn backup incidents.
         - matchers:
@@ -202,6 +231,7 @@ alertmanager:
   alertmanagerSpec:
     secrets:
       - alertmanager-telegram-secret
+      - homelab-ops-webhook
     storage:
       volumeClaimTemplate:
         spec:
@@ -539,6 +569,26 @@ additionalPrometheusRulesMap:
             annotations:
               summary: "Prometheus replicas retain substantially more than live filesystem data"
               description: "Per-replica allocation exceeds 8 GiB and four times live filesystem usage for 1 hour. Inspect snapshot chains, trim logs and rebuild state; successful maintenance alone does not prove reclaimed blocks. Preserve both replicas; no automatic deletion or remount."
+  homelab-ops:
+    groups:
+      - name: hermes-backup
+        rules:
+          - alert: HermesBackupFailed
+            expr: hermes_backup_last_run_failed == 1
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "El backup de Hermes en beelink falló"
+              description: "hermes-beelink-backup.service terminó con error."
+          - alert: HermesBackupStale
+            expr: (time() - hermes_backup_last_success_timestamp_seconds > 129600) or absent(hermes_backup_last_success_timestamp_seconds)
+            for: 30m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Sin backup correcto de Hermes en más de 36 h"
+              description: "No hay un backup correcto de Hermes en beelink desde hace más de 36 horas, o falta la métrica."
 
 prometheusOperator:
   # Removed affinity to beelink - let it run on any available node
