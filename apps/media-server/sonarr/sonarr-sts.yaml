@@ -18,10 +18,10 @@ spec:
     spec:
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
+          # HO-59: pin media pods to worker so beelink never mounts media NFS
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
                   - key: kubernetes.io/hostname
                     operator: In
                     values:
@@ -114,6 +114,8 @@ spec:
               mountPath: /config
             - name: media
               mountPath: /media
+            - name: downloads
+              mountPath: /downloads
           ports:
             - containerPort: 8989
           startupProbe:
@@ -154,6 +156,9 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: jellyfin-videos
+        - name: downloads
+          persistentVolumeClaim:
+            claimName: qbitt-downloads-local
         - name: gluetun-config
           emptyDir: {}
         - name: iptables-rules

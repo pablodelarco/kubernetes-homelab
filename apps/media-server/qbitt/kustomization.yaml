@@ -1,5 +1,6 @@
 resources:
   - qbitt-pvc.yaml
+  - qbitt-downloads-local-pvc.yaml
   - qbitt-sts.yaml
   - qbitt-svc.yaml
 
