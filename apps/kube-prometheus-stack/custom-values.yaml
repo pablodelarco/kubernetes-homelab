@@ -34,6 +34,8 @@ crds:
   create: true
 
 grafana:
+  image:
+    tag: "12.4.18"
   service:
     type: ClusterIP
     port: 80
