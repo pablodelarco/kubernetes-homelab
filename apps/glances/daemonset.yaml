@@ -18,7 +18,7 @@ spec:
       hostPID: true
       containers:
         - name: glances
-          image: nicolargo/glances:4.5.9-full@sha256:0b309652e8a4f2e827b823609044b9976b309765517760c0383d2e4f73f756c5
+          image: nicolargo/glances:4.5.11-full@sha256:8c74993e4e75311807069258e3ce42515c6b05c80e673b254af135816644c950
           ports:
             - containerPort: 61208
               hostPort: 61208
