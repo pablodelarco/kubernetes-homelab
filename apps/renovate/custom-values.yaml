@@ -1,4 +1,5 @@
 image:
+  registry: ghcr.io
   repository: renovatebot/renovate
   tag: "44.264.1@sha256:35777dd4aa87beee05ba64c7728a2c5e3c70687fdb654909710bac93c697efd1"
   pullPolicy: IfNotPresent
@@ -96,6 +97,16 @@ renovate:
 # Secret for GitHub token
 # The secret should contain RENOVATE_TOKEN environment variable
 existingSecret: renovate-secret
+
+# Authenticate ghcr.io lookups using RENOVATE_TOKEN from renovate-secret
+envList:
+  - name: GHCR_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: renovate-secret
+        key: RENOVATE_TOKEN
+  - name: RENOVATE_HOST_RULES
+    value: '[{"hostType":"docker","matchHost":"ghcr.io","token":"$(GHCR_TOKEN)"}]'
 
 # Resources
 resources:

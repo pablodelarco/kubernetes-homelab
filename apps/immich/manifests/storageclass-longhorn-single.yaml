@@ -15,3 +15,5 @@ parameters:
   staleReplicaTimeout: "30"
   fsType: "ext4"
   dataEngine: "v1"
+  backupTargetName: "garage-native"
+  recurringJobSelector: '[{"name":"protected","isGroup":true}]'
