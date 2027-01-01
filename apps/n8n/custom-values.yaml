@@ -1,6 +1,6 @@
 # ── 0. Image version (managed by ArgoCD Image Updater) ────────────────────────
 image:
-  tag: "2.50.20@sha256:3c9a1d50887db9e6b4ba90cc68528c92ec0bf13527be0ad9ef3220434e456899"
+  tag: "2.50.24@sha256:ea2b05764aefbda3fbe9cea360bb621c4b0b4c2db94e25df838580e4eaa45aae"
 
 # ── 1. n8n container & app-level config ──────────────────────────────────────
 main:
