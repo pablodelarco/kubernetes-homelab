@@ -46,7 +46,7 @@ spec:
             value: "1"
       containers:
         - name: uptime-kuma
-          image: louislam/uptime-kuma:2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
+          image: louislam/uptime-kuma:2.5.14@sha256:fd09f16a2ba7e7f46e41938c3bdd3c9be29838b5123f9c5699658316d6a96e8a
           env:
             # Disable IPv6 to force IPv4 resolution for local monitoring
             - name: NODE_OPTIONS
